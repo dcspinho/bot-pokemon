@@ -1,0 +1,211 @@
+import json
+import os
+import random
+import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from bs4 import BeautifulSoup
+import requests
+
+WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK")
+STATE_FILE = "product_state.json"
+
+SEARCH_URLS = [
+    {"url": "https://www.continente.pt/pesquisa/?q=pokemon+30+anos", "kind": "standard"},
+    {"url": "https://www.continente.pt/pesquisa/?q=pokemon+30+anos+elite", "kind": "special"},
+    {"url": "https://www.continente.pt/pesquisa/?q=pokemon+30+anos+ultra", "kind": "special"},
+]
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.8",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+    "Referer": "https://www.continente.pt/",
+}
+
+
+def load_state():
+    if os.path.exists(STATE_FILE):
+        with open(STATE_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {"products": {}, "last_daily_check": ""}
+
+
+def save_state(state):
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2, ensure_ascii=False)
+
+
+def send_discord(content="", embed=None):
+    if not WEBHOOK_URL:
+        print("Error: DISCORD_WEBHOOK is not set.")
+        return
+
+    payload = {}
+    if content:
+        payload["content"] = content
+    if embed:
+        payload["embeds"] = [embed]
+
+    response = requests.post(WEBHOOK_URL, json=payload, timeout=15)
+    if response.status_code not in (200, 204):
+        print(f"Discord error: {response.status_code} - {response.text}")
+    time.sleep(1)
+
+
+def run_daily_check(state):
+    now_lisbon = datetime.now(ZoneInfo("Europe/Lisbon"))
+    today_str = now_lisbon.strftime("%Y-%m-%d")
+
+    if (now_lisbon.hour == 0 and now_lisbon.minute >= 1) or now_lisbon.hour > 0:
+        if state.get("last_daily_check") != today_str:
+            embed = {
+                "title": "✅ Daily Check - Continente Bot Active",
+                "description": (
+                    "The monitoring bot is running normally.\n"
+                    f"Products currently tracked: **{len(state['products'])}**"
+                ),
+                "color": 3066993,
+                "footer": {"text": f"Checked at {now_lisbon.strftime('%H:%M')} (Lisbon time)"},
+            }
+            send_discord(embed=embed)
+            state["last_daily_check"] = today_str
+
+
+def fetch_products(url, search_kind):
+    found_products = {}
+    try:
+        response = requests.get(url, headers=HEADERS, timeout=20)
+        if response.status_code == 429:
+            print(f"[WARNING] Rate limit (429) hit on: {url}")
+            return None
+        response.raise_for_status()
+    except Exception as exc:
+        print(f"Failed to fetch {url}: {exc}")
+        return None
+
+    soup = BeautifulSoup(response.text, "html.parser")
+    tiles = soup.select(".product-tile, [data-pid]")
+
+    for tile in tiles:
+        pid = tile.get("data-pid")
+        if not pid:
+            continue
+
+        link_el = tile.select_one(
+            ".ct-tile--description a, a.pwc-tile--description, a[href*='/produto/']"
+        )
+        if not link_el:
+            continue
+
+        name = link_el.get_text(strip=True)
+        href = link_el.get("href", "")
+        product_url = href if href.startswith("http") else f"https://www.continente.pt{href}"
+
+        price_el = tile.select_one(".ct-price-formatted, .value, .sales .value")
+        price = price_el.get_text(strip=True) if price_el else "N/A"
+
+        img_el = tile.select_one("img.ct-tile-image, img")
+        image_url = ""
+        if img_el:
+            image_url = img_el.get("data-src") or img_el.get("src") or ""
+
+        tile_text = tile.get_text(" ", strip=True).lower()
+        add_btn = tile.select_one("button.add-to-cart, .js-add-to-cart")
+
+        unavailable = (
+            "indisponível" in tile_text
+            or "esgotado" in tile_text
+            or (add_btn is not None and add_btn.has_attr("disabled"))
+        )
+        available = not unavailable
+
+        name_lower = name.lower()
+        is_special = (
+            search_kind == "special"
+            or "elite" in name_lower
+            or "ultra" in name_lower
+        )
+
+        found_products[pid] = {
+            "name": name,
+            "price": price,
+            "url": product_url,
+            "image": image_url,
+            "available": available,
+            "special": is_special,
+        }
+
+    return found_products
+
+
+def main():
+    state = load_state()
+    run_daily_check(state)
+
+    previous_products = state.get("products", {})
+    current_products = {}
+
+    for item in SEARCH_URLS:
+        result = fetch_products(item["url"], item["kind"])
+        if result is not None:
+            for pid, data in result.items():
+                if pid in current_products:
+                    data["special"] = data["special"] or current_products[pid]["special"]
+                current_products[pid] = data
+
+        time.sleep(random.uniform(2.5, 4.5))
+
+    if not current_products and previous_products:
+        print("No products returned (possible temporary block). Keeping previous state.")
+        save_state(state)
+        return
+
+    for pid, product in current_products.items():
+        previous = previous_products.get(pid)
+        alert_reason = None
+
+        if previous is None and product["available"]:
+            alert_reason = "🆕 NEW PRODUCT AVAILABLE!"
+        elif (
+            previous is not None
+            and not previous.get("available", False)
+            and product["available"]
+        ):
+            alert_reason = "🔄 BACK IN STOCK!"
+
+        if alert_reason:
+            if product["special"]:
+                title = f"🚨🚨 SPECIAL ALERT (ELITE / ULTRA) - {alert_reason}"
+                color = 15548997
+                mention = "@everyone 🔥 **SPECIAL PRODUCT DETECTED!**"
+            else:
+                title = f"⚡ {alert_reason}"
+                color = 16766720
+                mention = ""
+
+            embed = {
+                "title": title,
+                "description": f"**[{product['name']}]({product['url']})**",
+                "color": color,
+                "fields": [
+                    {"name": "Price", "value": product["price"], "inline": True},
+                    {"name": "Status", "value": "Available Online", "inline": True},
+                ],
+                "footer": {"text": "Continente Online • Pokémon 30 Years"},
+            }
+            if product["image"].startswith("http"):
+                embed["thumbnail"] = {"url": product["image"]}
+
+            send_discord(content=mention, embed=embed)
+
+    for pid, product in current_products.items():
+        previous_products[pid] = product
+
+    state["products"] = previous_products
+    save_state(state)
+
+
+if __name__ == "__main__":
+    main()
