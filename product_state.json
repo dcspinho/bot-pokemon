@@ -45,7 +45,7 @@
       "price": "N/A",
       "url": "https://www.continente.pt/produto/pokemon---peluche-gengar-30cm-8971735.html",
       "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw60390a4f/images/col/897/8971735-frente.jpg?sw=280&sh=280",
-      "available": false,
+      "available": true,
       "special": false
     },
     "8971761": {
@@ -53,7 +53,7 @@
       "price": "N/A",
       "url": "https://www.continente.pt/produto/pokemon---pack-5-figuras-30-aniversario-8971761.html",
       "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw872a39e6/images/col/897/8971761-frente.jpg?sw=280&sh=280",
-      "available": false,
+      "available": true,
       "special": false
     }
   },
