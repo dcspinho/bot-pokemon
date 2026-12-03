@@ -128,6 +128,20 @@ def format_euro_price(raw_price):
     return f"{whole},{decimals} €"
 
 
+def parse_price_value(price_str):
+    if not price_str or price_str == "N/A":
+        return None
+    match = re.search(r"(\d+)(?:[.,](\d{1,2}))?", price_str.replace(" ", ""))
+    if not match:
+        return None
+    whole = match.group(1)
+    decimals = (match.group(2) or "00").ljust(2, "0")
+    try:
+        return float(f"{whole}.{decimals}")
+    except ValueError:
+        return None
+
+
 def extract_price(tile):
     decimal_el = tile.select_one("span.decimalPrice, .decimalPrice")
     decimal_text = decimal_el.get_text(" ", strip=True) if decimal_el else ""
@@ -253,6 +267,10 @@ def main():
     for pid, product in current_products.items():
         previous = previous_products.get(pid)
         alert_reason = None
+        old_price_label = None
+
+        current_val = parse_price_value(product["price"])
+        previous_val = parse_price_value(previous.get("price")) if previous else None
 
         if previous is None and product["available"]:
             alert_reason = "🆕 NEW PRODUCT AVAILABLE!"
@@ -262,6 +280,15 @@ def main():
             and product["available"]
         ):
             alert_reason = "🔄 BACK IN STOCK!"
+        elif (
+            previous is not None
+            and product["available"]
+            and current_val is not None
+            and previous_val is not None
+            and current_val < previous_val
+        ):
+            alert_reason = "📉 PRICE DROP!"
+            old_price_label = previous.get("price", "N/A")
 
         if alert_reason:
             alerts_sent += 1
@@ -284,8 +311,14 @@ def main():
                 else f"**{clean_name}**"
             )
 
+            price_field_value = (
+                f"~~{old_price_label}~~ → **{product['price']}**"
+                if old_price_label
+                else product["price"]
+            )
+
             fields = [
-                {"name": "Price", "value": product["price"], "inline": True},
+                {"name": "Price", "value": price_field_value, "inline": True},
                 {"name": "Status", "value": "Available Online", "inline": True},
             ]
             if not has_valid_url and product_url:
