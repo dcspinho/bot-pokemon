@@ -185,6 +185,52 @@ def build_product_url(link_el):
     return ""
 
 
+def name_from_url(product_url):
+    match = re.search(r"/produto/([^/?#]+?)(?:-\d+)?\.html", product_url)
+    if not match:
+        return ""
+    slug = re.sub(r"-+", " ", match.group(1)).strip()
+    return slug.title()
+
+
+def extract_name(tile, link_el, product_url):
+    selectors = [
+        ".ct-tile--description a",
+        "a.pwc-tile--description",
+        ".pwc-tile--description",
+        ".ct-tile--description",
+        "[class*='product-name']",
+        "[class*='tile--description']",
+        "a[href*='/produto/']",
+    ]
+
+    for sel in selectors:
+        for el in tile.select(sel):
+            text = " ".join(el.get_text(" ", strip=True).split())
+            if text:
+                return text
+
+            for attr in ("aria-label", "title"):
+                attr_val = " ".join((el.get(attr) or "").split())
+                if attr_val:
+                    return attr_val
+
+    if link_el:
+        for attr in ("aria-label", "title"):
+            attr_val = " ".join((link_el.get(attr) or "").split())
+            if attr_val:
+                return attr_val
+
+    img_el = tile.select_one("img")
+    if img_el:
+        alt_val = " ".join((img_el.get("alt") or "").split())
+        if alt_val:
+            return alt_val
+
+    fallback = name_from_url(product_url)
+    return fallback if fallback else "Continente Product"
+
+
 def fetch_products(url, search_kind):
     found_products = {}
     try:
@@ -211,8 +257,8 @@ def fetch_products(url, search_kind):
         if not link_el:
             continue
 
-        name = link_el.get_text(strip=True)
         product_url = build_product_url(link_el)
+        name = extract_name(tile, link_el, product_url)
         price = extract_price(tile)
 
         img_el = tile.select_one("img.ct-tile-image, img")
@@ -301,7 +347,11 @@ def main():
                 color = 16766720
                 mention = ""
 
-            clean_name = product["name"].replace("[", "").replace("]", "").strip()
+            clean_name = (
+                product["name"].replace("[", "").replace("]", "").strip()
+                or name_from_url(product["url"])
+                or "View Product on Continente"
+            )
             product_url = (product["url"] or "").strip()
             has_valid_url = product_url.startswith(("http://", "https://"))
 
@@ -321,8 +371,6 @@ def main():
                 {"name": "Price", "value": price_field_value, "inline": True},
                 {"name": "Status", "value": "Available Online", "inline": True},
             ]
-            if not has_valid_url and product_url:
-                fields.append({"name": "Link", "value": product_url, "inline": False})
 
             embed = {
                 "title": title,
@@ -331,6 +379,8 @@ def main():
                 "fields": fields,
                 "footer": {"text": "Continente Online • Pokémon 30 Years"},
             }
+            if has_valid_url:
+                embed["url"] = product_url
             if product["image"].startswith(("http://", "https://")):
                 embed["thumbnail"] = {"url": product["image"]}
 
