@@ -73,6 +73,44 @@ def run_daily_check(state):
             state["last_daily_check"] = today_str
 
 
+def has_add_to_cart(tile):
+    candidates = tile.select(
+        "button, a, [role='button'], .add-to-cart, .js-add-to-cart, [data-action*='cart']"
+    )
+
+    for el in candidates:
+        text = el.get_text(" ", strip=True).lower()
+        aria_label = (el.get("aria-label") or "").lower()
+        title_attr = (el.get("title") or "").lower()
+        classes = " ".join(el.get("class") or []).lower()
+
+        matches_label = (
+            "adicionar ao carrinho" in text
+            or "adicionar ao carrinho" in aria_label
+            or "adicionar ao carrinho" in title_attr
+            or "add to cart" in text
+            or "add to cart" in aria_label
+            or "add-to-cart" in classes
+            or "js-add-to-cart" in classes
+        )
+
+        if not matches_label:
+            continue
+
+        is_disabled = (
+            el.has_attr("disabled")
+            or (el.get("aria-disabled") or "").lower() == "true"
+            or "disabled" in classes
+            or "d-none" in classes
+            or "hidden" in classes
+        )
+
+        if not is_disabled:
+            return True
+
+    return False
+
+
 def fetch_products(url, search_kind):
     found_products = {}
     try:
@@ -111,15 +149,7 @@ def fetch_products(url, search_kind):
         if img_el:
             image_url = img_el.get("data-src") or img_el.get("src") or ""
 
-        tile_text = tile.get_text(" ", strip=True).lower()
-        add_btn = tile.select_one("button.add-to-cart, .js-add-to-cart")
-
-        unavailable = (
-            "indisponível" in tile_text
-            or "esgotado" in tile_text
-            or (add_btn is not None and add_btn.has_attr("disabled"))
-        )
-        available = not unavailable
+        available = has_add_to_cart(tile)
 
         name_lower = name.lower()
         is_special = (
