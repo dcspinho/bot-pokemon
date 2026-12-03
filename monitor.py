@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 import requests
 
-WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK")
+WEBHOOK_URL = (os.environ.get("DISCORD_WEBHOOK") or "").strip()
 STATE_FILE = "product_state.json"
 
 SEARCH_URLS = [
@@ -56,6 +56,8 @@ def send_discord(content="", embed=None):
     response = requests.post(WEBHOOK_URL, json=payload, timeout=15)
     if response.status_code not in (200, 204):
         print(f"Discord error: {response.status_code} - {response.text}")
+    else:
+        print("Discord notification sent successfully.")
     time.sleep(1)
 
 
@@ -116,27 +118,46 @@ def has_add_to_cart(tile):
     return False
 
 
+def format_euro_price(raw_price):
+    cleaned = re.sub(r"\s+", "", raw_price or "")
+    match = re.search(r"(\d+)(?:[.,](\d{1,2}))?€?", cleaned)
+    if not match:
+        return None
+    whole = match.group(1)
+    decimals = match.group(2) if match.group(2) is not None else "00"
+    return f"{whole},{decimals} €"
+
+
 def extract_price(tile):
+    decimal_el = tile.select_one("span.decimalPrice, .decimalPrice")
+    decimal_text = decimal_el.get_text(" ", strip=True) if decimal_el else ""
+
     for attr in ("data-price", "content"):
         attr_el = tile.select_one(f"[{attr}]")
         if attr_el:
             val = (attr_el.get(attr) or "").strip()
-            if re.search(r"\d+[.,]\d{2}", val):
-                return val if "€" in val else f"{val} €"
+            formatted = format_euro_price(val)
+            if formatted:
+                return formatted
 
-    price_el = tile.select_one(
+    price_container = tile.select_one(
         ".ct-price-formatted, .pwc-tile--price, .price .sales .value, "
         ".price .value, .ct-price, [class*='price']"
     )
-    if price_el:
-        text = " ".join(price_el.get_text(" ", strip=True).split())
-        match = re.search(r"(?:€\s*)?\d+(?:[.,]\d{1,2})?(?:\s*€)?", text)
-        if match:
-            return match.group(0).strip()
+    if price_container:
+        container_text = " ".join(price_container.get_text(" ", strip=True).split())
+        if decimal_text and decimal_text not in container_text:
+            container_text = f"{container_text} {decimal_text}"
+        formatted = format_euro_price(container_text)
+        if formatted:
+            return formatted
 
-    for text in tile.stripped_strings:
-        if "€" in text and re.search(r"\d", text):
-            return " ".join(text.split())
+    joined_text = " ".join(tile.stripped_strings)
+    full_match = re.search(r"\d+(?:\s*,\s*\d{1,2})?\s*€", joined_text)
+    if full_match:
+        formatted = format_euro_price(full_match.group(0))
+        if formatted:
+            return formatted
 
     return "N/A"
 
@@ -228,6 +249,7 @@ def main():
         save_state(state)
         return
 
+    alerts_sent = 0
     for pid, product in current_products.items():
         previous = previous_products.get(pid)
         alert_reason = None
@@ -242,6 +264,7 @@ def main():
             alert_reason = "🔄 BACK IN STOCK!"
 
         if alert_reason:
+            alerts_sent += 1
             if product["special"]:
                 title = f"🚨🚨 SPECIAL ALERT (ELITE / ULTRA) - {alert_reason}"
                 color = 15548997
@@ -279,6 +302,8 @@ def main():
                 embed["thumbnail"] = {"url": product["image"]}
 
             send_discord(content=mention, embed=embed)
+
+    print(f"Scan finished. Tracked: {len(current_products)} | Alerts sent: {alerts_sent}")
 
     for pid, product in current_products.items():
         previous_products[pid] = product
