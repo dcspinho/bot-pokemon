@@ -338,6 +338,8 @@ def main():
 
         if alert_reason:
             alerts_sent += 1
+            is_new_product = alert_reason == "🆕 NEW PRODUCT AVAILABLE!"
+
             if product["special"]:
                 title = f"🚨🚨 SPECIAL ALERT (ELITE / ULTRA) - {alert_reason}"
                 color = 15548997
@@ -350,11 +352,12 @@ def main():
             clean_name = (
                 product["name"].replace("[", "").replace("]", "").strip()
                 or name_from_url(product["url"])
-                or "View Product on Continente"
+                or "Continente Product"
             )
             product_url = (product["url"] or "").strip()
             has_valid_url = product_url.startswith(("http://", "https://"))
 
+            # Link stays only on the item name for NEW PRODUCT AVAILABLE!
             description = (
                 f"**[{clean_name}]({product_url})**"
                 if has_valid_url
@@ -379,7 +382,7 @@ def main():
                 "fields": fields,
                 "footer": {"text": "Continente Online • Pokémon 30 Years"},
             }
-            if has_valid_url:
+            if has_valid_url and not is_new_product:
                 embed["url"] = product_url
             if product["image"].startswith(("http://", "https://")):
                 embed["thumbnail"] = {"url": product["image"]}
