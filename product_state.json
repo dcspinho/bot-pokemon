@@ -1,0 +1,61 @@
+{
+  "products": {
+    "9002146": {
+      "name": "Pokémon - Cartas TCG: Elite Trainer Box 30 Anos",
+      "price": "79,99 €",
+      "url": "https://www.continente.pt/produto/pokemon---cartas-tcg-elite-trainer-box-30-anos-9002146.html",
+      "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw2cf4659b/images/col/900/9002146-direito.png?sw=280&sh=280",
+      "available": false,
+      "special": true
+    },
+    "9002128": {
+      "name": "Pokémon - Cartas TCG: Binder Collection 30 Anos",
+      "price": "59,99 €",
+      "url": "https://www.continente.pt/produto/pokemon---cartas-tcg-binder-collection-30-anos-9002128.html",
+      "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dwd5d0d959/images/col/900/9002128-direito.png?sw=280&sh=280",
+      "available": false,
+      "special": false
+    },
+    "9002170": {
+      "name": "Pokémon - Cartas TCG: Poster Collection 30 Anos",
+      "price": "29,99 €",
+      "url": "https://www.continente.pt/produto/pokemon---cartas-tcg-poster-collection-30-anos-9002170.html",
+      "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw79b5ce90/images/col/900/9002170-direito.png?sw=280&sh=280",
+      "available": false,
+      "special": false
+    },
+    "9002162": {
+      "name": "Pokémon - Cartas TCG: Pack 2 Blister 30 Anos",
+      "price": "15,99 €",
+      "url": "https://www.continente.pt/produto/pokemon---cartas-tcg-pack-2-blister-30-anos-9002162.html",
+      "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw547de567/images/col/900/9002162-frente.png?sw=280&sh=280",
+      "available": false,
+      "special": false
+    },
+    "9002152": {
+      "name": "Pokémon - Cartas TCG: Ex Box 30 Anos (vários modelos)",
+      "price": "34,99 €",
+      "url": "https://www.continente.pt/produto/pokemon---cartas-tcg-ex-box-30-anos-varios-modelos-9002152.html",
+      "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw3430a238/images/col/900/9002152-direito.png?sw=280&sh=280",
+      "available": false,
+      "special": false
+    },
+    "8971735": {
+      "name": "Pokémon - Peluche Gengar 30cm",
+      "price": "36,99 €",
+      "url": "https://www.continente.pt/produto/pokemon---peluche-gengar-30cm-8971735.html",
+      "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw60390a4f/images/col/897/8971735-frente.jpg?sw=280&sh=280",
+      "available": true,
+      "special": false
+    },
+    "8971761": {
+      "name": "Pokémon - Pack 5 Figuras 30º Aniversário",
+      "price": "42,99 €",
+      "url": "https://www.continente.pt/produto/pokemon---pack-5-figuras-30-aniversario-8971761.html",
+      "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw872a39e6/images/col/897/8971761-frente.jpg?sw=280&sh=280",
+      "available": true,
+      "special": false
+    }
+  },
+  "last_daily_check": "2026-12-03"
+}
