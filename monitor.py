@@ -1,6 +1,7 @@
 import json
 import os
 import random
+import re
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -18,7 +19,11 @@ SEARCH_URLS = [
 ]
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36"
+    ),
     "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.8",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
     "Referer": "https://www.continente.pt/",
@@ -111,6 +116,40 @@ def has_add_to_cart(tile):
     return False
 
 
+def extract_price(tile):
+    for attr in ("data-price", "content"):
+        attr_el = tile.select_one(f"[{attr}]")
+        if attr_el:
+            val = (attr_el.get(attr) or "").strip()
+            if re.search(r"\d+[.,]\d{2}", val):
+                return val if "€" in val else f"{val} €"
+
+    price_el = tile.select_one(
+        ".ct-price-formatted, .pwc-tile--price, .price .sales .value, "
+        ".price .value, .ct-price, [class*='price']"
+    )
+    if price_el:
+        text = " ".join(price_el.get_text(" ", strip=True).split())
+        match = re.search(r"(?:€\s*)?\d+(?:[.,]\d{1,2})?(?:\s*€)?", text)
+        if match:
+            return match.group(0).strip()
+
+    for text in tile.stripped_strings:
+        if "€" in text and re.search(r"\d", text):
+            return " ".join(text.split())
+
+    return "N/A"
+
+
+def build_product_url(link_el):
+    href = (link_el.get("href") or "").strip()
+    if href.startswith(("http://", "https://")):
+        return href
+    if href:
+        return f"https://www.continente.pt/{href.lstrip('/')}"
+    return ""
+
+
 def fetch_products(url, search_kind):
     found_products = {}
     try:
@@ -138,16 +177,13 @@ def fetch_products(url, search_kind):
             continue
 
         name = link_el.get_text(strip=True)
-        href = link_el.get("href", "")
-        product_url = href if href.startswith("http") else f"https://www.continente.pt{href}"
-
-        price_el = tile.select_one(".ct-price-formatted, .value, .sales .value")
-        price = price_el.get_text(strip=True) if price_el else "N/A"
+        product_url = build_product_url(link_el)
+        price = extract_price(tile)
 
         img_el = tile.select_one("img.ct-tile-image, img")
         image_url = ""
         if img_el:
-            image_url = img_el.get("data-src") or img_el.get("src") or ""
+            image_url = (img_el.get("data-src") or img_el.get("src") or "").strip()
 
         available = has_add_to_cart(tile)
 
@@ -215,17 +251,31 @@ def main():
                 color = 16766720
                 mention = ""
 
+            clean_name = product["name"].replace("[", "").replace("]", "").strip()
+            product_url = (product["url"] or "").strip()
+            has_valid_url = product_url.startswith(("http://", "https://"))
+
+            description = (
+                f"**[{clean_name}]({product_url})**"
+                if has_valid_url
+                else f"**{clean_name}**"
+            )
+
+            fields = [
+                {"name": "Price", "value": product["price"], "inline": True},
+                {"name": "Status", "value": "Available Online", "inline": True},
+            ]
+            if not has_valid_url and product_url:
+                fields.append({"name": "Link", "value": product_url, "inline": False})
+
             embed = {
                 "title": title,
-                "description": f"**[{product['name']}]({product['url']})**",
+                "description": description,
                 "color": color,
-                "fields": [
-                    {"name": "Price", "value": product["price"], "inline": True},
-                    {"name": "Status", "value": "Available Online", "inline": True},
-                ],
+                "fields": fields,
                 "footer": {"text": "Continente Online • Pokémon 30 Years"},
             }
-            if product["image"].startswith("http"):
+            if product["image"].startswith(("http://", "https://")):
                 embed["thumbnail"] = {"url": product["image"]}
 
             send_discord(content=mention, embed=embed)
