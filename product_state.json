@@ -13,7 +13,7 @@
       "price": "59,99 €",
       "url": "https://www.continente.pt/produto/pokemon---cartas-tcg-binder-collection-30-anos-9002128.html",
       "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dwd5d0d959/images/col/900/9002128-direito.png?sw=280&sh=280",
-      "available": true,
+      "available": false,
       "special": false
     },
     "9002170": {
@@ -21,7 +21,7 @@
       "price": "29,99 €",
       "url": "https://www.continente.pt/produto/pokemon---cartas-tcg-poster-collection-30-anos-9002170.html",
       "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw79b5ce90/images/col/900/9002170-direito.png?sw=280&sh=280",
-      "available": true,
+      "available": false,
       "special": false
     },
     "9002162": {
@@ -57,5 +57,5 @@
       "special": false
     }
   },
-  "last_daily_check": "2026-12-10"
+  "last_daily_check": "2026-12-11"
 }
