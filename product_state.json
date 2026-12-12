@@ -55,6 +55,22 @@
       "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw872a39e6/images/col/897/8971761-frente.jpg?sw=280&sh=280",
       "available": true,
       "special": false
+    },
+    "9002147": {
+      "name": "Pokémon - Cartas TCG: Booster Bundle 30 Anos",
+      "price": "34,99 €",
+      "url": "https://www.continente.pt/produto/pokemon---cartas-tcg-booster-bundle-30-anos-9002147.html",
+      "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dw49d04112/images/col/900/9002147-direito.jpg?sw=280&sh=280",
+      "available": false,
+      "special": false
+    },
+    "9002159": {
+      "name": "Pokémon - Cartas TCG: Mini Latas 30 Anos",
+      "price": "16,99 €",
+      "url": "https://www.continente.pt/produto/pokemon---cartas-tcg-mini-latas-30-anos-9002159.html",
+      "image": "https://www.continente.pt/dw/image/v2/BDVS_PRD/on/demandware.static/-/Sites-col-master-catalog/default/dwfd16cc91/images/col/900/9002159-frente.jpg?sw=280&sh=280",
+      "available": true,
+      "special": false
     }
   },
   "last_daily_check": "2026-12-12"
